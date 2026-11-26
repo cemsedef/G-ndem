@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="tr" class="m">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1530">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gündem">
+<title>Gündem Masası Mobil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: hızlı, net bir sabah gazetesi; ciddi ama sıcak
+   IDEA: Türkiye'nin bir köşesinden pencereye bakan haber masası; manzara her dakika başka bir ile döner
+   PICTURE: tam ekran, her dakika değişen il manzarası (81 il, simgesiyle çizilmiş) + haberlerde konuya özel illüstrasyon
+   COLOUR and TYPE: manzara renkleri zemin; üstünde beyaz/gece kartlar, bayrak kırmızısı vurgu; Archivo 800 + Source Sans 3
+   LAYOUT: üstte saat + il adı manzara üzerinde; kur şeridi; haber akışı alt alta, yanda kurlar ve küçük çevirici */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1524);--glass:light-dark(rgba(255,255,255,.94),rgba(14,21,36,.93));--ink:light-dark(#111827,#eef1f6);--mut:light-dark(#566072,#9aa4b5);--line:light-dark(#e4e7ec,#243049);--card:light-dark(#f3f5f8,#162036);--red:#e30a17;--up:light-dark(#0a7a3d,#3ccf7c);--down:light-dark(#c1121f,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b1530;color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;margin:0}
+a{color:inherit}
+#bg{position:fixed;inset:0;z-index:0}
+#bg>div{position:absolute;inset:0;opacity:0;transition:opacity 1.6s ease}
+#bg>div.on{opacity:1}
+#bg svg{width:100%;height:100%;display:block}
+#bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,10,25,.55),rgba(5,10,25,.05) 40%,rgba(5,10,25,.35))}
+.page{position:relative;z-index:1}
+.top{color:#fff;position:relative;z-index:5;padding:clamp(20px,3vw,36px) max(5vw,16px) 0}
+.top-in{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
+.brand{font:800 clamp(24px,3.2vw,36px)/1.05 Archivo,sans-serif;display:flex;gap:12px;align-items:center;text-shadow:0 2px 12px rgba(0,0,0,.4)}
+.brand i{width:13px;height:13px;border-radius:50%;background:var(--red);box-shadow:0 0 0 5px rgba(227,10,23,.3);flex:none}
+.place{margin-top:clamp(40px,9vw,120px);text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.place b{display:block;font:800 clamp(34px,6vw,64px)/1 Archivo,sans-serif}
+.place span{font-size:18px;color:#eef2f8}
+.place small{display:inline-flex;align-items:center;gap:6px;margin-left:10px;font-size:14px;color:#dfe5f0}
+.pinfo{margin:8px 0 0;max-width:46ch;font-size:17px;line-height:1.45;color:#fff}.pbtn{font:600 14px "Source Sans 3",sans-serif;min-height:36px;padding:0 12px;margin-left:10px;border-radius:18px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.25);color:#fff;cursor:pointer}
+.clock{text-align:right;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.time{font:800 clamp(48px,8vw,92px)/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.time small{font-size:.4em;color:#ff6b74;margin-left:4px}
+.date{font-size:18px;margin-top:6px;white-space:nowrap}
+.bar{color:#fff;max-width:1240px;margin:22px auto 0;width:calc(100% - 2*max(5vw,16px));position:sticky;top:0;z-index:5;background:rgba(6,12,28,.82);backdrop-filter:blur(8px);border-radius:12px 12px 0 0;overflow:hidden}
+.tick{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+.cmsg{margin:0;font-size:13px;color:#dfe5f0;white-space:normal;text-align:center}.ctick{border-top:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04)}
+.ctick span b{color:#f7b733;font-weight:700;margin-right:4px}
+.tick div{padding:10px 12px;border-right:1px solid rgba(255,255,255,.12);white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px}
+.tick div:last-child{border:0}
+.tick span{color:#b9c3d6;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.tick strong{font:700 16px Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.tick em{font-style:normal;font-size:12px}
+.u{color:#4ee08f}.d{color:#ff858b}.z{color:#b9c3d6}
+.wrap{max-width:calc(1240px + 2*max(5vw,16px));margin:auto;padding:0 max(5vw,16px) 56px}
+.sheet{background:var(--glass);backdrop-filter:blur(10px);border-radius:0 0 16px 16px;padding:clamp(20px,3vw,36px);display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:36px;align-items:start;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;border-bottom:3px solid var(--ink);padding-bottom:10px}
+.head h2{font-size:32px;line-height:1.05}
+.next{font-size:14px;color:var(--mut);white-space:nowrap}
+.next b{color:var(--ink);font-variant-numeric:tabular-nums}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+.tabs button{font:600 15px "Source Sans 3",sans-serif;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.tabs button i{width:9px;height:9px;border-radius:50%;flex:none}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.hint{font-size:13px;color:var(--mut)}
+.news{list-style:none;margin:0;padding:0}
+.news.fade{animation:fd .7s ease}
+@keyframes fd{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.item{display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px;padding:20px 0;border-bottom:1px solid var(--line)}
+.pic{border-radius:10px;overflow:hidden;aspect-ratio:16/11;background:var(--card)}
+.pic svg{display:block;width:100%;height:100%}
+.meta{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mut);margin-bottom:4px}
+.cat{font-weight:600}
+.item h3{font-size:20px;line-height:1.22;text-wrap:balance}
+.item p{margin:6px 0;color:var(--mut);max-width:62ch}
+.src{font-size:14px;color:var(--mut)}
+.src a{color:var(--ink);text-underline-offset:3px}
+.lead{grid-template-columns:minmax(0,1fr)}
+.lead .pic{aspect-ratio:21/8}
+.lead h3{font-size:clamp(23px,2.8vw,30px)}
+aside{position:sticky;top:16px;display:grid;gap:16px}
+.panel{background:var(--card);border-radius:14px;padding:18px}
+.panel h2{font-size:19px}
+.note{font-size:13px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+td{padding:9px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+tr:last-child td{border:0}
+td:nth-child(2),td:nth-child(3){text-align:right;white-space:nowrap}
+td:nth-child(3){font-size:15px}thead td{padding:4px 0}
+.cur{display:flex;gap:10px;align-items:center}
+.flag{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 11px Archivo,sans-serif;color:#fff;flex:none}
+.cur small{display:block;color:var(--mut);font-size:13px;line-height:1.1}
+.cur b{font-weight:600;line-height:1.15}
+.pu{color:var(--up)}.pd{color:var(--down)}.pz{color:var(--mut)}
+.conv{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:6px;margin-top:8px}
+.conv input,.conv select{font:16px "Source Sans 3",sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.lv{transition:color .4s}.tick strong.u{color:#4ee08f}.tick strong.d{color:#ff858b}.flash-u{color:var(--up)!important}.flash-d{color:var(--down)!important}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ccf7c;margin-right:6px;animation:pl 1.6s infinite}@keyframes pl{50%{opacity:.3}}.out{font:800 20px/1.2 Archivo,sans-serif;font-variant-numeric:tabular-nums;margin-top:8px;white-space:nowrap}
+.empty{padding:30px 0;color:var(--mut)}
+.foot{color:#e6ebf3;font-size:13px;text-align:center;padding:16px 0 0;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+@media(max-width:960px){.sheet{grid-template-columns:minmax(0,1fr)}aside{position:static;order:-1;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+@media(max-width:600px){.top-in{grid-template-columns:minmax(0,1fr)}.clock{text-align:left;order:-1}.place{margin-top:24px}.item{grid-template-columns:minmax(0,1fr);gap:10px}.pic,.lead .pic{aspect-ratio:16/8}.head h2{font-size:26px}.sheet{padding:16px}}
+@media(prefers-reduced-motion:reduce){#bg>div{transition:none}.news.fade{animation:none}}
+
+/* ---------- mobil düzen ---------- */
+.m .page{max-width:480px;margin:0 auto}
+.m .top{padding:calc(env(safe-area-inset-top) + 14px) 14px 0}
+.m .top-in{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"b c" "p p";align-items:start;gap:6px 10px}
+.m .top-in>div:first-child{display:contents}
+.m .brand{grid-area:b;font-size:19px;align-self:center}
+.m .clock{grid-area:c;text-align:right;order:0}
+.m .time{font-size:38px}
+.m .date{font-size:12.5px;white-space:normal;max-width:16ch;margin-left:auto}
+.m .place{grid-area:p;margin-top:22px}
+.m .place b{font-size:32px}
+.m .place span{font-size:14px}
+.m .pinfo{font-size:15px;margin-top:6px}
+.m .bar{width:auto;max-width:none;margin:14px 10px 0;top:env(safe-area-inset-top)}
+.m .tick{grid-template-columns:repeat(4,minmax(0,1fr))}
+.m .tick div{padding:7px 3px;border-bottom:1px solid rgba(255,255,255,.08)}
+.m .tick div:nth-child(4n){border-right:0}
+.m .tick span{font-size:11px}
+.m .tick strong{font-size:13.5px}
+.m .tick em{font-size:10.5px}
+.m .ctick span{font-size:0}
+.m .ctick span b{font-size:11px;margin:0}
+.m .wrap{padding:0 10px 30px;max-width:none}
+.m .sheet{grid-template-columns:minmax(0,1fr);padding:14px;gap:18px}
+.m aside{position:static;order:2;grid-template-columns:minmax(0,1fr)}
+.m .head h2{font-size:24px}
+.m .next{font-size:12.5px}
+.m .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -14px 4px;padding:0 14px}
+.m .tabs::-webkit-scrollbar{display:none}
+.m .tabs button{flex:none;min-height:38px;font-size:14px}
+.m .hint{display:none}
+.m .item{grid-template-columns:96px minmax(0,1fr);gap:12px;padding:14px 0}
+.m .pic{aspect-ratio:1/1}
+.m .lead{grid-template-columns:minmax(0,1fr)}
+.m .lead .pic{aspect-ratio:16/9}
+.m .item h3{font-size:16px;line-height:1.25}
+.m .lead h3{font-size:21px}
+.m .item p{font-size:14px;margin:4px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.m .meta,.m .src{font-size:12px}
+.m .panel{padding:14px}
+.m .foot{padding:12px 6px calc(env(safe-area-inset-bottom) + 12px)}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"><div></div><div></div></div>
+<div class="page">
+<header class="top">
+  <div class="top-in">
+    <div>
+      <div class="brand"><i></i>Gündem Masası</div>
+      <div class="place" aria-live="polite">
+        <b id="pname">Türkiye</b>
+        <span id="pnote">&nbsp;</span><p id="pinfo" class="pinfo"></p>
+      </div>
+    </div>
+    <div class="clock">
+      <div class="time" id="time">--:--<small>--</small></div>
+      <div class="date" id="date">&nbsp;</div>
+    </div>
+  </div>
+</header>
+<div class="bar"><div class="tick" id="tick"></div><div class="tick ctick" id="ctick"></div></div>
+
+<main class="wrap">
+  <div class="sheet">
+  <section>
+    <div class="head">
+      <h2>Haberler</h2>
+      <div class="next">Sıradaki haberler <b id="ncount">--:--</b> sonra</div>
+    </div>
+    <div class="tabs" id="tabs" role="group" aria-label="Haber türleri"></div>
+    <div class="hint" id="hint"></div>
+    <ul class="news" id="news"></ul>
+  </section>
+
+  <aside>
+    <div class="panel">
+      <h2>Döviz kurları</h2>
+      <div class="note" id="lstat">Canlı bağlantı kuruluyor…</div>
+      <table><thead><tr><td></td><td class="note">Canlı</td><td class="note">TCMB</td></tr></thead><tbody id="rates"></tbody></table>
+      <h2 style="margin-top:14px">Piyasa</h2>
+      <div class="note">Bu sabahki veri · <span id="age"></span></div>
+      <table><tbody id="mkt"></tbody></table>
+    </div>
+    <div class="panel">
+      <h2>Çevirici</h2>
+      <div class="conv">
+        <input id="amt" type="number" inputmode="decimal" min="0" step="any" value="100" aria-label="Tutar">
+        <select id="cc" aria-label="Birim"></select>
+      </div>
+      <div class="out" id="out">—</div>
+    </div>
+  </aside>
+  </div>
+  <p class="foot">Canlı kurlar Coinbase döviz verisinden, coin fiyatları Binance, CoinGecko ya da Coinbase'ten (5 sn'de bir) gelir; TCMB sütunu 26 Kasım için geçerli resmi gösterge kurlarıdır. Haberler 26 Kasım 2026 sabahı derlendi; haber akışı bu havuzdan 10 dakikada bir yenilenir. Manzaralar ve haber görselleri çizimdir.</p>
+</main>
+</div>
+
+<script>
+{
+/* ---------- veri ---------- */
+const TRT="https://www.trthaber.com/son-dakika-haberleri",SD="https://shiftdelete.net/son-dakika";
+const NEWS=[
+ {c:"Gündem",k:"meclis",t:"Bakan Şimşek, eski BDDK Başkanı Kavcıoğlu hakkında soruşturma izni verdi",s:"Hazine ve Maliye Bakanlığı, fon meselesine ilişkin incelemenin ardından soruşturma iznini verdi.",src:"TRT Haber",u:TRT},
+ {c:"Gündem",k:"meclis",t:"Yılın son MGK toplantısı bugün yapılıyor",s:"Milli Güvenlik Kurulu, Cumhurbaşkanı Erdoğan başkanlığında Külliye'de toplanacak.",src:"TRT Haber",u:TRT},
+ {c:"Gündem",k:"heli",t:"Eskişehir'de şehit olan 5 asker törenle uğurlanıyor",s:"Eğitim uçuşunda kaza kırıma uğrayan AS-532 tipi helikopterde şehit olan askerler için 1. Ana Jet Üs Komutanlığında tören düzenleniyor.",src:"Milliyet",u:"https://www.milliyet.com.tr/gundem/live-son-dakika-eskisehirde-sehit-olan-5-asker-torenle-memleketlerine-ugurlaniyor-7708250"},
+ {c:"Gündem",k:"polis",t:"Kayseri'de uyuşturucu operasyonu: 19 kişi tutuklandı",s:"Operasyonda gözaltına alınan 20 şüpheliden 19'u tutuklandı.",src:"TRT Haber",u:"https://www.trthaber.com/haber/turkiye/kayseride-zehir-taciri-19-kisi-tutuklandi-964488.html"},
+ {c:"Gündem",k:"polis",t:"Firari 3 FETÖ şüphelisi Ankara'da yakalandı",s:"Başkentte polisin FETÖ'ye yönelik operasyonunda 3 firari yakalandı.",src:"TRT Haber",u:"https://www.trthaber.com/haber/turkiye/firari-3-fetocu-ankarada-yakalandi-964494.html"},
+ {c:"Gündem",k:"hava",t:"Artvin-Ardanuç yolunda heyelan: Sürücü şans eseri kurtuldu",s:"Yola düşen kaya ve toprak kütlesinden sürücü yara almadan kurtuldu.",src:"TRT Haber",u:TRT},
+ {c:"Gündem",k:"hava",t:"Meteoroloji: Rize ve Artvin'de akşam sağanak, iç kesimlerde sis",s:"Türkiye genelinde parçalı bulutlu hava beklenirken kuzey ve batıda sıcaklıklar 2-4 derece artacak.",src:"CNN Türk",u:"https://www.cnnturk.com/hava-durumu/26-kasim-meteoroloji-hava-durumu-bugun-hava-nasil-olacak-istanbulda-yagis-var-mi-soguk-hava-dalgasi-kapida-3498247"},
+ {c:"Gündem",k:"gazete",t:"Resmî Gazete: Yeniden değerleme oranı yüzde 27,83 oldu",s:"Bugünkü Resmî Gazete'de vergi ve harçlarda kullanılan yeniden değerleme oranı belirlendi.",src:"Bloomberg HT",u:"https://www.bloomberght.com/resmi-gazete-de-bugun-26112026-3795698"},
+ {c:"Ekonomi",k:"borsa",t:"Borsa güne yüzde 1,10 yükselişle başladı",s:"BIST 100, dün yüzde 2,83 düştükten sonra bugün 10.772 puandan açıldı; bankacılık endeksi yüzde 1,35 arttı.",src:"Anadolu Ajansı",u:"https://www.aa.com.tr/tr/ekonomi/borsa-gune-yukselisle-basladi/4138224"},
+ {c:"Ekonomi",k:"altin",t:"Altın 14 ayın dibinden döndü",s:"Ons altın önceki seansta Eylül 2025'ten bu yana ilk kez 3.500 doların altına inmişti; bugün toparlanma sinyali veriyor.",src:"Hürriyet Bigpara",u:"https://bigpara.hurriyet.com.tr/altin/haber/altin-fiyatlari-14-ayin-dibinden-dondu-ibre-tersine-mi-donuyor-iste-yeni-senaryolar_ID102295316/"},
+ {c:"Ekonomi",k:"pompa",t:"Motorine indirim geldi",s:"Petrolün ucuzlamasıyla motorinin litre fiyatında bugünden geçerli indirim yapıldı.",src:"Hürriyet",u:"https://www.hurriyet.com.tr/son-dakika-haberleri/"},
+ {c:"Ekonomi",k:"borsa",t:"Dolar güne yatay başladı",s:"Serbest piyasada dolar 50,68, euro 55,75 lira civarında işlem görüyor.",src:"Bloomberg HT",u:"https://www.bloomberght.com/dolar-ne-kadar-oldu-26-kasim-2026-dolar-kurunda-son-durum-ne-pkh2-3795712"},
+ {c:"Ekonomi",k:"borsa",t:"ABD borsaları Şükran Günü nedeniyle bugün kapalı",s:"NYSE ve Nasdaq bugün tam gün kapalı, cuma günü erken kapanış yapacak.",src:"NTV",u:"https://ntv.com.tr/ntvpara/abd-borsalarinda-sukran-gunu-tatili-1752630"},
+ {c:"Dünya",k:"tanker",t:"Mısır'da tanker yangını: 31 kişi hayatını kaybetti",s:"Giza'da petrol yüklü tankerde çıkan yangında 21 kişi yaralandı, 27 araç yandı.",src:"Anadolu Ajansı",u:"https://www.aa.com.tr/tr/dunya/misirdaki-tanker-yangininda-olenlerin-sayisi-31e-yaralananlarin-sayisi-21e-yukseldi/4138115"},
+ {c:"Dünya",k:"kure",t:"Gazze'de ateşkese rağmen saldırılar: 5 Filistinli hayatını kaybetti",s:"İsrail ordusunun saldırıları ateşkese rağmen sürüyor.",src:"TRT Haber",u:"https://www.trthaber.com/haber/dunya/katil-israilin-gazzeye-duzenledigi-saldirilarda-5-filistinli-hayatini-kaybetti-964499.html"},
+ {c:"Dünya",k:"okul",t:"Fransa'da lise eylemlerinde yaklaşık 500 öğrenci yaralandı",s:"Ülke genelindeki öğrenci eylemlerinde çok sayıda yaralı var.",src:"TRT Haber",u:TRT},
+ {c:"Dünya",k:"meclis",t:"Vance: Nvidia CEO'su Huang'ın affa ihtiyacı olacağını düşünmüyorum",s:"ABD Başkan Yardımcısı, Huang'ın ulusal güvenlik riski oluşturup oluşturmadığı sorusunu yanıtladı.",src:"Anadolu Ajansı",u:"https://www.aa.com.tr/tr/dunya/abd-baskan-yardimcisi-vance-nvidia-ceosu-huangin-affa-ihtiyac-duyacagini-dusunmuyor/4138253"},
+ {c:"Teknoloji",k:"uydu",t:"ABD, SpaceX'in 1 milyon uydulu uzay veri merkezi ağına onay verdi",s:"FCC, yapay zeka hesaplaması için tasarlanan Starmind takımyıldızına ABD tarihinde ilk kez yetki verdi.",src:"Anadolu Ajansı",u:"https://www.aa.com.tr/tr/bilim-teknoloji/abd-spacexin-uzaydaki-veri-merkezleri-icin-1-milyon-uydu-firlatmasina-yetki-verdi/4137879"},
+ {c:"Teknoloji",k:"beyin",t:"Neuralink, beyin-bilgisayar arayüzü için FDA'dan klinik deney onayı aldı",s:"Musk'ın şirketi, LINK adlı implantın klinik deneylerine başlayabilecek.",src:"Anadolu Ajansı",u:"https://www.aa.com.tr/tr/bilim-teknoloji/muskin-sirketi-beyin-bilgisayar-arayuzunun-klinik-deneyleri-icin-fda-onayi-aldi/4138276"},
+ {c:"Teknoloji",k:"kilit",t:"1Password siber saldırıya uğradı, şifreler güvende",s:"Saldırıda bazı müşterilerin isim ve e-posta bilgileri ele geçirildi; kullanıcı parolalarına erişilmedi.",src:"Anadolu Ajansı",u:"https://www.aa.com.tr/tr/bilim-teknoloji/1password-siber-saldiriya-ugradigini-ancak-kullanici-sifrelerinin-guvende-oldugunu-acikladi/4138165"},
+ {c:"Teknoloji",k:"borsa",t:"Teknoloji hisselerinde sert dalgalanma küresel piyasaları sarsıyor",s:"Yapay zeka yatırımlarına dair şüphelerle Micron yüzde 4,5, AMD yüzde 2'ye yakın geriledi.",src:"Anadolu Ajansı",u:"https://www.aa.com.tr/tr/ekonomi/kuresel-piyasalar-teknoloji-hisselerindeki-sert-dalgalanmalarla-karisik-seyrediyor/4138189"},
+ {c:"Teknoloji",k:"robot",t:"Turkcell Zekâ Gücü projesi 100. teknoloji sınıfını açtı",s:"MEB himayesindeki projede 13 ilde 13 yeni teknoloji sınıfı hizmete girdi.",src:"Anadolu Ajansı",u:"https://www.aa.com.tr/tr/bilim-teknoloji/turkcell-zeka-gucu-projesinin-yeni-teknoloji-siniflari-hizmete-acildi/4137136"},
+ {c:"Teknoloji",k:"kilit",t:"OpenAI ve Cisco'dan açık kaynak güvenlik kalkanı: Shirudo",s:"Proje, yama gelene kadar Linux sunucularını yapay zeka ajanlarının yazdığı kalkanlarla koruyor.",src:"ShiftDelete.Net",u:"https://shiftdelete.net/openai-cisco-shirudo-acik-kaynak-guvenlik-kalkani"},
+ {c:"Teknoloji",k:"telefon",t:"WhatsApp, seyahat eSIM'i satmaya hazırlanıyor",s:"Mesajlaşma uygulaması yurt dışı bağlantısı için eSIM satışına girmeye hazırlanıyor.",src:"ShiftDelete.Net",u:SD},
+ {c:"Teknoloji",k:"telefon",t:"Galaxy S27 Ultra'da şarj hızı 60 W'ta kalıyor",s:"Sertifika belgesine göre yeni model, S26 Ultra ile aynı kablolu şarj hızını destekliyor.",src:"ShiftDelete.Net",u:"https://shiftdelete.net/galaxy-s27-ultra-60w-sarj-cb-sertifikasi"},
+ {c:"Teknoloji",k:"fabrika",t:"TEI, Bulgaristan'da motor parçası üretecek",s:"Türk havacılık motoru üreticisi yurt dışında üretime başlıyor.",src:"ShiftDelete.Net",u:SD},
+ {c:"Spor",k:"futbol",t:"Fenerbahçe, Shakhtar'ı Muriqi'nin golüyle 1-0 yendi",s:"Şampiyonlar Ligi'nde 56. dakikadaki golle kazanan sarı-lacivertliler puanını 8'e çıkardı.",src:"Hürriyet",u:"https://www.hurriyet.com.tr/sporarena/fenerbahcenin-shakhtar-zaferi-sonrasi-ulke-puani-guncellendi-bekle-bizi-hollanda-43391364"},
+ {c:"Spor",k:"futbol",t:"Süper Lig'de 13. hafta yarın başlıyor; derbi pazartesi",s:"Beşiktaş-Galatasaray derbisi 30 Kasım Pazartesi 21.00'de Tüpraş Stadı'nda.",src:"Anadolu Ajansı",u:"https://www.aa.com.tr/tr/spor/super-ligde-13-haftanin-perdesi-yarin-acilacak/4138190"},
+ {c:"Spor",k:"futbol",t:"Kasımpaşa yarın Çaykur Rizespor'a konuk olacak",s:"Haftaya 5. sırada giren Kasımpaşa, Çaykur Didi Stadı'nda saat 20.00'de sahada.",src:"Anadolu Ajansı",u:"https://www.aa.com.tr/tr/spor/kasimpasa-yarin-caykur-rizespora-konuk-olacak/4138202"}
+];
+const RATES=[
+ {k:"USD",n:"ABD doları",al:50.5531,v:50.6441,col:"#1f4fa8"},
+ {k:"EUR",n:"Euro",al:55.2971,v:55.3967,col:"#2a3fbf"},
+ {k:"GBP",n:"İngiliz sterlini",al:65.9579,v:66.3018,col:"#7a2b55"},
+ {k:"CHF",n:"İsviçre frangı",al:60.4666,v:60.8548,col:"#c4161c"},
+ {k:"SAR",n:"Suudi riyali",al:13.4751,v:13.4994,col:"#0f6b3a"},
+ {k:"JPY",n:"Japon yeni (100)",al:31.6512,v:31.8607,col:"#9b1c2c"}
+];
+const MKT=[{k:"GR",n:"Gram altın",sub:"Bloomberg HT, 10.00",v:"5.811,92",ch:-0.21,col:"#b88a0b"},{k:"BI",n:"BIST 100",sub:"AA, açılış",v:"10.772,46",ch:1.10,col:"#3b4658"}];
+const DATA_TIME=new Date("2026-11-26T10:00:00+03:00");
+
+const fmt=(v,d=2)=>v.toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=ch=>ch==null?"–":ch===0?"%0,00":(ch>0?"▲ %":"▼ %")+fmt(Math.abs(ch));
+const cls=(ch,a,b,c)=>ch==null||ch===0?c:ch>0?a:b;
+
+/* ---------- haber görselleri ---------- */
+const CC={Gündem:["#1d3461","#2f5597","#e30a17"],Ekonomi:["#0f5132","#1f8a5b","#1f8a5b"],Dünya:["#5a2a0c","#a5521c","#c2611f"],Teknoloji:["#0d3446","#17708f","#17708f"],Spor:["#0d4d2b","#178a46","#178a46"]};
+const W="#f2f4f8",S="#c9d1e0",SH=`<ellipse cx="160" cy="196" rx="110" ry="9" fill="#000" opacity=".25"/>`;
+const G={
+ meclis:`${SH}<rect x="70" y="170" width="180" height="22" fill="#e9edf5"/>${[0,1,2,3,4,5].map(i=>`<rect x="${84+i*28}" y="100" width="14" height="70" fill="${W}"/><rect x="${92+i*28}" y="100" width="6" height="70" fill="${S}"/>`).join("")}<rect x="74" y="88" width="172" height="14" fill="#fff"/><path d="M70 88L160 52 250 88Z" fill="${W}"/><path d="M160 52L250 88H160Z" fill="${S}"/><rect x="158" y="22" width="3" height="34" fill="#fff"/><path d="M161 22h30v18h-30z" fill="#e30a17"/><circle cx="173" cy="31" r="5" fill="#fff"/><circle cx="175" cy="31" r="4" fill="#e30a17"/>`,
+ heli:`${SH}<rect x="60" y="62" width="200" height="6" rx="3" fill="#dfe6f2"/><rect x="156" y="66" width="8" height="18" fill="#9aa8bf"/><path d="M110 120c0-22 20-38 50-38h20c24 0 40 18 40 38v4c0 12-10 20-22 20h-66c-12 0-22-10-22-24z" fill="${W}"/><path d="M180 82c24 0 40 18 40 38v4c0 12-10 20-22 20h-18z" fill="${S}"/><path d="M118 116c4-16 18-26 36-26v30h-36z" fill="#7fb4ff"/><path d="M220 112h60v8h-60z" fill="${S}"/><rect x="276" y="96" width="6" height="30" rx="3" fill="#dfe6f2"/><path d="M120 160h110M140 144v16M200 144v16" stroke="#dfe6f2" stroke-width="5" stroke-linecap="round"/>`,
+ emekli:`${SH}${[0,1,2,3,4].map(i=>`<ellipse cx="120" cy="${184-i*14}" rx="40" ry="11" fill="#c8960c"/><ellipse cx="120" cy="${180-i*14}" rx="40" ry="11" fill="#f2c94c"/>`).join("")}${[0,1,2].map(i=>`<ellipse cx="200" cy="${184-i*14}" rx="40" ry="11" fill="#c8960c"/><ellipse cx="200" cy="${180-i*14}" rx="40" ry="11" fill="#f2c94c"/>`).join("")}<path d="M240 60l20 20 30-40" stroke="#7ef0a8" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+ okul:`${SH}<rect x="80" y="100" width="160" height="90" fill="${W}"/><rect x="200" y="100" width="40" height="90" fill="${S}"/><path d="M70 104L160 56 250 104Z" fill="#e30a17"/><path d="M160 56L250 104H160Z" fill="#a8070f"/><circle cx="160" cy="86" r="10" fill="#fff"/>${[0,1,2].map(i=>`<rect x="${96+i*38}" y="118" width="22" height="22" fill="#7fb4ff"/>`).join("")}<rect x="146" y="152" width="28" height="38" fill="#1d3461"/>`,
+ gazete:`${SH}<g transform="rotate(-8 160 120)"><rect x="70" y="50" width="180" height="134" fill="#dfe6f2"/></g><rect x="74" y="44" width="180" height="140" fill="#fff"/><rect x="88" y="58" width="152" height="16" fill="#1d3461"/><rect x="88" y="82" width="70" height="50" fill="#e30a17" opacity=".85"/>${[0,1,2,3,4].map(i=>`<rect x="168" y="${84+i*10}" width="72" height="4" fill="${S}"/>`).join("")}${[0,1,2,3].map(i=>`<rect x="88" y="${142+i*10}" width="152" height="4" fill="${S}"/>`).join("")}`,
+ polis:`${SH}<path d="M160 36l70 24v50c0 40-30 66-70 80-40-14-70-40-70-80V60z" fill="${W}"/><path d="M160 36l70 24v50c0 40-30 66-70 80z" fill="${S}"/><path d="M160 74l10 22 24 2-18 16 6 24-22-13-22 13 6-24-18-16 24-2z" fill="#e30a17"/>`,
+ fabrika:`${SH}<rect x="200" y="50" width="22" height="90" fill="#dfe6f2"/><rect x="236" y="70" width="18" height="70" fill="#dfe6f2"/><circle cx="214" cy="38" r="14" fill="#fff" opacity=".5"/><circle cx="232" cy="26" r="10" fill="#fff" opacity=".35"/><path d="M60 190V120l40 24v-24l40 24v-24l40 24v-24h90v70z" fill="${W}"/><path d="M220 120h50v70h-50z" fill="${S}"/>${[0,1,2,3].map(i=>`<rect x="${76+i*40}" y="160" width="18" height="16" fill="#7ef0a8"/>`).join("")}`,
+ tanker:`<rect y="160" width="320" height="60" fill="#0b2a44" opacity=".7"/><path d="M60 140h200l-24 30H84z" fill="#3a3f4b"/><path d="M60 140h200l-6 8H66z" fill="#e30a17"/><rect x="200" y="112" width="40" height="28" fill="#e9edf5"/><rect x="90" y="124" width="100" height="16" rx="8" fill="#5c6474"/><path d="M110 124c-10-20 4-30 10-50 6 16 18 20 12 34 8-6 10-18 8-26 14 14 16 32 6 42z" fill="#ff8a1f"/><path d="M120 124c-4-12 4-18 6-28 4 10 12 14 6 28z" fill="#ffd24a"/>`,
+ futbol:`<rect y="150" width="320" height="70" fill="#0a3a20"/><path d="M0 150h320" stroke="#fff" stroke-width="3" opacity=".7"/><ellipse cx="160" cy="180" rx="34" ry="6" fill="#000" opacity=".35"/><circle cx="160" cy="132" r="44" fill="#fff"/><path d="M160 112l18 13-7 21h-22l-7-21z" fill="#111827"/><path d="M160 112v-20M178 125l20-6M171 146l12 16M149 146l-12 16M142 125l-20-6" stroke="#111827" stroke-width="3"/><path d="M40 60h30v80M250 60h30v80M40 60h240" stroke="#fff" stroke-width="5" fill="none" opacity=".35"/>`,
+ basket:`<rect y="160" width="320" height="60" fill="#a8652a"/><path d="M0 160h320" stroke="#fff" stroke-width="3" opacity=".6"/><rect x="230" y="30" width="70" height="48" fill="#fff" opacity=".9"/><rect x="252" y="50" width="26" height="20" fill="none" stroke="#e30a17" stroke-width="3"/><path d="M246 78h38l-6 26h-26z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="130" cy="120" r="40" fill="#f07c1f"/><path d="M90 120h80M130 80v80M102 92c18 18 18 38 0 56M158 92c-18 18-18 38 0 56" stroke="#4a2306" stroke-width="3" fill="none"/>`,
+ telefon:`${SH}<rect x="118" y="34" width="84" height="160" rx="14" fill="#111827"/><rect x="124" y="46" width="72" height="136" rx="6" fill="#7fb4ff"/>${[0,1,2].map(i=>`<rect x="132" y="${60+i*30}" width="56" height="22" rx="5" fill="#fff" opacity=".9"/><circle cx="142" cy="${71+i*30}" r="5" fill="#e30a17"/>`).join("")}<circle cx="212" cy="42" r="18" fill="#e30a17"/>`,
+ borsa:`${SH}<rect x="60" y="40" width="200" height="140" rx="8" fill="#0b1a2e"/>${[0,1,2,3].map(i=>`<path d="M70 ${70+i*30}h180" stroke="#24385a"/>`).join("")}<path d="M74 150l30-20 26 14 30-40 28 18 30-50 26 10" stroke="#3ce08a" stroke-width="5" fill="none" stroke-linejoin="round"/>${[0,1,2,3,4,5].map(i=>`<rect x="${82+i*28}" y="${150-[10,24,16,40,30,52][i]}" width="12" height="${[10,24,16,40,30,52][i]}" fill="#3ce08a" opacity=".35"/>`).join("")}`,
+ altin:`${SH}${[[70,160],[150,160],[110,128],[190,128],[150,96]].map(([x,y])=>`<path d="M${x+10} ${y}h60l12 32H${x-2}z" fill="#d9a514"/><path d="M${x+10} ${y}h60l-6 10H${x+16}z" fill="#ffe08a"/>`).join("")}`,
+ pompa:`${SH}<rect x="110" y="60" width="80" height="130" rx="8" fill="${W}"/><rect x="150" y="60" width="40" height="130" fill="${S}"/><rect x="122" y="76" width="56" height="34" rx="4" fill="#0b1a2e"/><text x="150" y="99" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="15" fill="#3ce08a">▼ ₺</text><path d="M190 120h24v50a10 10 0 0 0 20 0V96l-14-14" stroke="#111827" stroke-width="6" fill="none"/><rect x="122" y="126" width="56" height="10" fill="#e30a17"/>`,
+ kure:`${SH}<circle cx="160" cy="112" r="68" fill="#2f7fb5"/><path d="M120 70c20 6 22 26 8 36s-6 30 14 30M180 60c-8 18 12 24 26 20s18 24 4 34-26 4-30 24" fill="none" stroke="#7fd48a" stroke-width="16" stroke-linecap="round"/><ellipse cx="160" cy="112" rx="68" ry="68" fill="none" stroke="#fff" stroke-width="3" opacity=".5"/><path d="M92 112h136M160 44c-30 30-30 106 0 136M160 44c30 30 30 106 0 136" stroke="#fff" stroke-width="2" opacity=".35" fill="none"/>`,
+ ucak:`<path d="M0 170h320" stroke="#fff" stroke-width="2" opacity=".3"/><path d="M0 190h320" stroke="#fff" stroke-width="6" stroke-dasharray="26 18" opacity=".35"/><g transform="rotate(-12 160 110)"><path d="M50 110c0-10 10-16 24-16h150c18 0 36 8 46 16-10 8-28 16-46 16H74c-14 0-24-6-24-16z" fill="${W}"/><path d="M140 104l-30-56h22l50 56zM140 118l-30 56h22l50-56zM60 104l-14-30h14l24 30z" fill="${S}"/>${[0,1,2,3,4,5].map(i=>`<circle cx="${110+i*18}" cy="108" r="4" fill="#5b82b5"/>`).join("")}</g>`,
+ uydu:`<circle cx="70" cy="60" r="2" fill="#fff"/><circle cx="260" cy="40" r="2" fill="#fff"/><circle cx="240" cy="170" r="2" fill="#fff"/><path d="M0 220a260 120 0 0 1 320-40v40z" fill="#2f7fb5" opacity=".8"/><g transform="rotate(-20 160 100)"><rect x="60" y="88" width="66" height="28" fill="#3a5fb0"/><rect x="194" y="88" width="66" height="28" fill="#3a5fb0"/>${[0,1,2].map(i=>`<path d="M${82+i*22} 88v28M${216+i*22} 88v28" stroke="#9cc0ff" stroke-width="2"/>`).join("")}<rect x="126" y="98" width="68" height="8" fill="${S}"/><rect x="140" y="76" width="40" height="52" rx="6" fill="${W}"/><circle cx="160" cy="68" r="10" fill="none" stroke="#fff" stroke-width="3"/></g>`,
+ cip:`${SH}<rect x="95" y="50" width="130" height="130" rx="10" fill="#1b2433"/>${[0,1,2,3,4,5].map(i=>`<path d="M${108+i*20} 50v-16M${108+i*20} 180v16M95 ${63+i*20}h-16M225 ${63+i*20}h16" stroke="#d9a514" stroke-width="5"/>`).join("")}<rect x="120" y="75" width="80" height="80" rx="6" fill="#2b3a52"/><text x="160" y="124" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="24" fill="#7fe3ff">2nm</text>`,
+ beyin:`${SH}<path d="M110 150c-30 0-40-30-26-48-10-26 14-50 38-42 10-22 50-22 60 0 26-8 46 16 36 40 16 20 4 50-24 50z" fill="#f3b2c4"/><path d="M160 66v90M130 86c10 10 10 22 0 30M190 86c-10 10-10 22 0 30M120 128c14 0 22 8 22 20M200 128c-14 0-22 8-22 20" stroke="#c97e95" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="146" y="40" width="28" height="16" rx="4" fill="#7fe3ff"/><path d="M160 56v12" stroke="#7fe3ff" stroke-width="4"/>`,
+ atom:`${SH}<circle cx="160" cy="112" r="14" fill="#7fe3ff"/>${[0,60,120].map(a=>`<ellipse cx="160" cy="112" rx="80" ry="28" fill="none" stroke="#fff" stroke-width="4" opacity=".85" transform="rotate(${a} 160 112)"/>`).join("")}<circle cx="240" cy="112" r="7" fill="#ffd24a"/><circle cx="120" cy="47" r="7" fill="#ffd24a"/><circle cx="120" cy="177" r="7" fill="#ffd24a"/>`,
+ kilit:`${SH}<rect x="104" y="100" width="112" height="86" rx="12" fill="#f2c94c"/><rect x="160" y="100" width="56" height="86" rx="12" fill="#d9a514"/><path d="M126 100V76a34 34 0 0 1 68 0v24" stroke="#f2f4f8" stroke-width="14" fill="none"/><circle cx="160" cy="136" r="10" fill="#5a3b0a"/><rect x="156" y="140" width="8" height="22" fill="#5a3b0a"/>`,
+ hava:`<ellipse cx="190" cy="80" rx="60" ry="34" fill="#f2f4f8"/><ellipse cx="140" cy="90" rx="50" ry="30" fill="#f2f4f8"/><ellipse cx="170" cy="100" rx="80" ry="26" fill="#dfe6f2"/>${[0,1,2,3,4,5].map(i=>`<path d="M${110+i*22} 136l-10 24" stroke="#7fb4ff" stroke-width="5" stroke-linecap="round"/>`).join("")}<path d="M0 200q80-30 160-10t160-10v40H0z" fill="#0b1a2e" opacity=".35"/>`,
+ robot:`${SH}<rect x="104" y="64" width="112" height="96" rx="20" fill="${W}"/><rect x="160" y="64" width="56" height="96" rx="20" fill="${S}"/><rect x="118" y="88" width="84" height="40" rx="12" fill="#0b1a2e"/><circle cx="142" cy="108" r="8" fill="#7fe3ff"/><circle cx="178" cy="108" r="8" fill="#7fe3ff"/><path d="M160 64V40" stroke="#fff" stroke-width="4"/><circle cx="160" cy="36" r="8" fill="#e30a17"/><path d="M226 50l8-14 8 14 14 8-14 8-8 14-8-14-14-8z" fill="#ffd24a"/>`
+};
+const art=(n,i)=>{const [a,b]=CC[n.c];return `<svg viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${n.c} çizimi"><defs><linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><rect width="320" height="220" fill="url(#g${i})"/><circle cx="270" cy="40" r="60" fill="#fff" opacity=".06"/>${G[n.k]||""}</svg>`};
+
+/* ---------- haber akışı: 10 dakikada bir ---------- */
+const CATS=["Gündem","Ekonomi","Dünya","Teknoloji","Spor"],PER=8,SLOT=600000;
+let sel=new Set(CATS);
+try{const s=JSON.parse(localStorage.getItem("gm-cats")||"null");if(Array.isArray(s)&&s.length)sel=new Set(s.filter(c=>CATS.includes(c)))}catch(e){}
+if(!sel.size)sel=new Set(CATS);
+const tabs=document.getElementById("tabs"),list=document.getElementById("news"),hint=document.getElementById("hint");
+const save=()=>{try{localStorage.setItem("gm-cats",JSON.stringify([...sel]))}catch(e){}};
+const renderTabs=()=>{const all=sel.size===CATS.length;
+ tabs.innerHTML=`<button type="button" data-c="*" aria-pressed="${all}">Tümü</button>`+CATS.map(c=>`<button type="button" data-c="${c}" aria-pressed="${!all&&sel.has(c)}"><i style="background:${CC[c][2]}"></i>${c}</button>`).join("");
+ hint.textContent=all?"Tümü seçili. Bir türe dokunarak yalnız onu, birkaçına dokunarak birden fazlasını seçebilirsin.":"Seçili: "+[...sel].join(", ")};
+let lastSlot=-1;
+const renderNews=(anim)=>{
+ const pool=NEWS.filter(n=>sel.has(n.c)),slot=Math.floor(Date.now()/SLOT);lastSlot=slot;
+ let items=pool;
+ if(pool.length>PER){const st=(slot*PER)%pool.length;items=[];for(let i=0;i<PER;i++)items.push(pool[(st+i)%pool.length])}
+ else if(pool.length){const st=slot%pool.length;items=pool.slice(st).concat(pool.slice(0,st))}
+ list.innerHTML=items.length?items.map((n,i)=>`<li class="item${i===0?" lead":""}"><div class="pic">${art(n,i)}</div><div><div class="meta"><span class="cat" style="color:${CC[n.c][2]}">${n.c}</span><span>Bugün</span></div><h3>${n.t}</h3><p>${n.s}</p><div class="src">Kaynak: <a href="${n.u}" target="_blank" rel="noopener">${n.src}</a></div></div></li>`).join(""):`<li class="empty">Bu seçimde haber yok.</li>`;
+ if(anim){list.classList.remove("fade");void list.offsetWidth;list.classList.add("fade")}
+};
+tabs.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const c=b.dataset.c,all=sel.size===CATS.length;
+ if(c==="*")sel=new Set(CATS);
+ else if(all)sel=new Set([c]);
+ else{sel.has(c)?sel.delete(c):sel.add(c);if(!sel.size)sel=new Set(CATS)}
+ save();renderTabs();renderNews(true)});
+renderTabs();renderNews(false);
+
+/* ---------- kurlar: canlı ---------- */
+const LIVE={},PREV={},GRAM0=5811.92;let liveSrc="",liveAt=null,gramLive=null,gramPrev=null;
+const lstat=document.getElementById("lstat"),ratesEl=document.getElementById("rates"),mktEl=document.getElementById("mkt"),tickEl=document.getElementById("tick");
+const cur=r=>LIVE[r.k]!=null?LIVE[r.k]:r.v;
+const LD={};const dc=(k,a,b)=>LD[k]>0?a:LD[k]<0?b:"";const ar=k=>LD[k]>0?"▲ ":LD[k]<0?"▼ ":"";
+const draw=()=>{
+ ratesEl.innerHTML=RATES.map(r=>`<tr><td><div class="cur"><span class="flag" style="background:${r.col}">${r.k}</span><div><b>${r.n}</b><small>${r.k} / TL</small></div></div></td><td class="lv ${dc(r.k,"pu","pd")}"><strong>${LIVE[r.k]!=null?ar(r.k)+fmt(LIVE[r.k],4):"–"}</strong></td><td>${fmt(r.v,4)}</td></tr>`).join("");
+ const gr=MKT[0],gv=gramLive!=null?fmt(gramLive,2):gr.v;
+ mktEl.innerHTML=`<tr><td><div class="cur"><span class="flag" style="background:${gr.col}">GR</span><div><b>Gram altın</b><small>${gramLive!=null?"canlı, ons × dolar":gr.sub}</small></div></div></td><td class="lv ${dc("GR","pu","pd")}"><strong>${gramLive!=null?ar("GR"):""}${gv}</strong></td><td class="${gramLive!=null?"":cls(gr.ch,"pu","pd","pz")}">${gramLive!=null?"":pct(gr.ch)}</td></tr>`+MKT.slice(1).map(x=>`<tr><td><div class="cur"><span class="flag" style="background:${x.col}">${x.k}</span><div><b>${x.n}</b><small>${x.sub}</small></div></div></td><td><strong>${x.v}</strong></td><td class="${cls(x.ch,"pu","pd","pz")}">${pct(x.ch)}</td></tr>`).join("");
+ tickEl.innerHTML=RATES.map(r=>`<div><span>${r.k==="JPY"?"100 Yen":r.k}</span><strong class="lv ${dc(r.k,"u","d")}">${ar(r.k)}${fmt(cur(r),2)}</strong></div>`).join("")+`<div><span>Gram altın</span><strong class="lv ${dc("GR","u","d")}">${ar("GR")}${gramLive!=null?fmt(gramLive,0):MKT[0].v}</strong></div>`+MKT.slice(1).map(x=>`<div><span>${x.n}</span><strong>${x.v}</strong><em class="${cls(x.ch,"u","d","z")}">${pct(x.ch)}</em></div>`).join("");
+ if(liveAt){const t=liveAt.toLocaleTimeString("tr-TR",{timeZone:"Europe/Istanbul"});lstat.innerHTML="";const d=document.createElement("span");d.className="dot";lstat.append(d,`Canlı · ${t} · kaynak: ${liveSrc} · 10 sn'de bir yenilenir`)}
+ conv();
+};
+const getJSON=async(u)=>{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);try{const r=await fetch(u,{signal:ctl.signal,cache:"no-store"});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}};
+const apply=(perUSD,src)=>{ /* perUSD: 1 USD = x birim */
+ const tr=perUSD.TRY;if(!(tr>0))throw new Error("TRY yok");perUSD={...perUSD,USD:1};
+ for(const r of RATES){const x=perUSD[r.k];if(x>0){const nv=(r.k==="JPY"?100:1)*tr/x,old=LIVE[r.k]!=null?LIVE[r.k]:r.v;if(Math.abs(nv-old)>1e-9)LD[r.k]=nv>old?1:-1;LIVE[r.k]=nv}}
+ if(perUSD.XAU>0){const nv=tr/perUSD.XAU/31.1034768,old=gramLive!=null?gramLive:GRAM0;if(Math.abs(nv-old)>1e-6)LD.GR=nv>old?1:-1;gramLive=nv}
+ liveSrc=src;liveAt=new Date();
+};
+const SOURCES=[
+ async()=>{const j=await getJSON("https://api.coinbase.com/v2/exchange-rates?currency=USD");const o={};for(const[k,v]of Object.entries(j.data.rates))o[k]=+v;apply(o,"Coinbase")},
+ async()=>{const j=await getJSON("https://open.er-api.com/v6/result/latest/USD".replace("/result",""));apply(j.rates,"ExchangeRate-API (günlük)")}
+];
+let failCount=0;
+const pull=async()=>{
+ for(const f of SOURCES){try{await f();failCount=0;draw();return}catch(e){}}
+ failCount++;if(!liveAt){lstat.textContent="Canlı kaynağa ulaşılamadı; TCMB'nin günlük kurları gösteriliyor. Sayfayı tarayıcıda dosya olarak ya da kendi sitende açınca canlı akış başlar."}
+ else lstat.textContent=`Bağlantı koptu, son canlı veri ${liveAt.toLocaleTimeString("tr-TR",{timeZone:"Europe/Istanbul"})}. Yeniden deneniyor…`;
+ draw();
+};
+/* ---------- coinler: canlı ---------- */
+const COINS=[["BTC","Bitcoin"],["ETH","Ethereum"],["BNB","BNB"],["SOL","Solana"],["XRP","XRP"],["DOGE","Dogecoin"],["ADA","Cardano"],["AVAX","Avalanche"]];
+const CP={},CPP={},CCH={};const ctickEl=document.getElementById("ctick");
+const usd=v=>v==null?"–":"$"+v.toLocaleString("tr-TR",{minimumFractionDigits:v<1?4:v<100?2:0,maximumFractionDigits:v<1?4:v<100?2:0});
+const drawCoins=()=>{ctickEl.innerHTML=COINS.map(([k,n])=>`<div title="${n}"><span><b>${k}</b>${n}</span><strong class="lv ${LD["c"+k]?dc("c"+k,"u","d"):cls(CCH[k],"u","d","")}">${ar("c"+k)}${usd(CP[k])}</strong>${CCH[k]!=null?`<em class="${cls(CCH[k],"u","d","z")}">${pct(CCH[k])}</em>`:""}</div>`).join("")};
+const setCoin=(k,p,ch)=>{if(!(p>0))return;if(CP[k]!=null&&p!==CP[k])LD["c"+k]=p>CP[k]?1:-1;CP[k]=p;if(ch!=null&&isFinite(ch))CCH[k]=ch};
+const COIN_SRC=[
+ async()=>{const sy=encodeURIComponent(JSON.stringify(COINS.map(c=>c[0]+"USDT")));let j;
+  try{j=await getJSON("https://data-api.binance.vision/api/v3/ticker/24hr?symbols="+sy)}catch(e){j=await getJSON("https://api.binance.com/api/v3/ticker/24hr?symbols="+sy)}
+  if(!Array.isArray(j)||!j.length)throw new Error("boş");for(const t of j)setCoin(t.symbol.replace("USDT",""),+t.lastPrice,+t.priceChangePercent)},
+ async()=>{const ids={BTC:"bitcoin",ETH:"ethereum",BNB:"binancecoin",SOL:"solana",XRP:"ripple",DOGE:"dogecoin",ADA:"cardano",AVAX:"avalanche-2"};
+  const j=await getJSON("https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&include_24hr_change=true&ids="+Object.values(ids).join(","));let n=0;
+  for(const[k,id]of Object.entries(ids)){const o=j[id];if(o&&o.usd>0){setCoin(k,o.usd,o.usd_24h_change);n++}}if(!n)throw new Error("boş")},
+ async()=>{const j=await getJSON("https://api.coinbase.com/v2/exchange-rates?currency=USD");let n=0;for(const[k]of COINS){const x=+j.data.rates[k];if(x>0){setCoin(k,1/x,null);n++}}if(!n)throw new Error("boş")}
+];
+let coinOk=false;
+const pullCoins=async()=>{for(const f of COIN_SRC){try{await f();coinOk=true;drawCoins();return}catch(e){}}
+ if(!coinOk){ctickEl.innerHTML=`<div style="grid-column:1/-1"><p class="cmsg">Coin fiyatlarına ulaşılamadı. Binance, CoinGecko ve Coinbase'e bağlanılamıyor; dosyayı indirip tarayıcıda açtığından ve internet bağlantından emin ol.</p></div>`}else drawCoins()};
+drawCoins();pullCoins();setInterval(pullCoins,5000);
+const amt=document.getElementById("amt"),cc=document.getElementById("cc"),out=document.getElementById("out");
+cc.innerHTML=RATES.map(r=>`<option value="${r.k}">${r.k}</option>`).join("");
+function conv(){const r=RATES.find(x=>x.k===cc.value),a=parseFloat(amt.value),u=(r.k==="JPY"?cur(r)/100:cur(r));out.textContent=isFinite(a)?"= "+fmt(a*u)+" ₺":"—"}
+amt.addEventListener("input",conv);cc.addEventListener("change",conv);
+draw();pull();setInterval(pull,10000);
+const ageEl=document.getElementById("age");
+
+/* ---------- 81 il manzarası ---------- */
+const P=[["Adana","steppe","kopru","Taşköprü ve Seyhan"],["Adıyaman","mount","heykel","Nemrut Dağı heykelleri"],["Afyonkarahisar","steppe","kale","Afyon Kalesi"],["Ağrı","zirve","","Ağrı Dağı"],["Amasya","green","kale","Yeşilırmak ve Harşena"],["Ankara","steppe","anit","Anıtkabir"],["Antalya","sea","fener","Akdeniz kıyısı"],["Artvin","lake","","Karagöl"],["Aydın","sea","sutun","Didim Apollon Tapınağı"],["Balıkesir","sea","","Ayvalık ve Cunda"],["Bilecik","green","cami","Şeyh Edebali Türbesi"],["Bingöl","lake","","Yüzen Adalar"],["Bitlis","lake","","Nemrut Krater Gölü"],["Bolu","lake","","Abant Gölü"],["Burdur","lake","","Salda Gölü"],["Bursa","zirve","cami","Uludağ"],["Çanakkale","sea","fener","Çanakkale Boğazı"],["Çankırı","steppe","","Tuz Mağarası yöresi"],["Çorum","steppe","kale","Hattuşa"],["Denizli","steppe","travertin","Pamukkale travertenleri"],["Diyarbakır","steppe","kopru","On Gözlü Köprü"],["Edirne","steppe","cami","Selimiye Camii"],["Elazığ","lake","kale","Harput"],["Erzincan","mount","","Girlevik Şelalesi yöresi"],["Erzurum","zirve","","Palandöken"],["Eskişehir","steppe","kopru","Porsuk Çayı"],["Gaziantep","steppe","kale","Gaziantep Kalesi"],["Giresun","sea","","Giresun Adası"],["Gümüşhane","mount","","Karaca Mağarası yöresi"],["Hakkari","zirve","","Cilo Dağları"],["Hatay","sea","","Samandağ sahili"],["Isparta","lake","","Eğirdir Gölü"],["Mersin","sea","kale","Kızkalesi"],["İstanbul","sea","kule","Galata ve Boğaz"],["İzmir","sea","kule","Konak Saat Kulesi"],["Kars","steppe","kale","Ani Harabeleri"],["Kastamonu","green","kale","Kastamonu Kalesi"],["Kayseri","zirve","","Erciyes Dağı"],["Kırklareli","green","","İğneada longozları"],["Kırşehir","steppe","cami","Cacabey Medresesi"],["Kocaeli","sea","","İzmit Körfezi"],["Konya","steppe","kubbe","Mevlana Türbesi"],["Kütahya","steppe","sutun","Aizanoi Zeus Tapınağı"],["Malatya","green","","Kayısı bahçeleri"],["Manisa","mount","","Spil Dağı"],["Kahramanmaraş","mount","kale","Maraş Kalesi"],["Mardin","steppe","tasev","Taş evler ve Mezopotamya"],["Muğla","sea","","Ölüdeniz"],["Muş","steppe","","Muş Ovası"],["Nevşehir","steppe","balon","Kapadokya peri bacaları"],["Niğde","zirve","","Aladağlar"],["Ordu","sea","","Boztepe'den Karadeniz"],["Rize","green","cay","Çay bahçeleri"],["Sakarya","lake","","Sapanca Gölü"],["Samsun","sea","fener","Karadeniz kıyısı"],["Siirt","mount","","Botan Vadisi"],["Sinop","sea","fener","İnceburun"],["Sivas","steppe","cami","Divriği Ulu Camii"],["Tekirdağ","sea","","Marmara kıyısı"],["Tokat","green","","Ballıca yöresi"],["Trabzon","green","manastir","Sümela Manastırı"],["Tunceli","mount","","Munzur Vadisi"],["Şanlıurfa","lake","cami","Balıklıgöl"],["Uşak","mount","","Ulubey Kanyonu"],["Van","lake","","Van Gölü ve Akdamar"],["Yozgat","green","","Çamlık Milli Parkı"],["Zonguldak","sea","","Karadeniz kıyısı"],["Aksaray","mount","","Ihlara Vadisi"],["Bayburt","mount","kale","Bayburt Kalesi"],["Karaman","steppe","","Binbir Kilise"],["Kırıkkale","steppe","kopru","Kızılırmak"],["Batman","steppe","kopru","Hasankeyf"],["Şırnak","zirve","","Cudi Dağı"],["Bartın","sea","kale","Amasra"],["Ardahan","lake","","Çıldır Gölü"],["Iğdır","zirve","","Ağrı Dağı manzarası"],["Yalova","green","","Termal yöresi"],["Karabük","green","tasev","Safranbolu evleri"],["Kilis","steppe","","Zeytinlikler"],["Osmaniye","green","","Karatepe-Aslantaş"],["Düzce","green","","Güzeldere Şelalesi"]];
+const INFO=["Seyhan kıyısında, kebabı ve Taşköprü'süyle ünlü Çukurova'nın merkezi.", "Nemrut Dağı'ndaki dev Kommagene heykelleri UNESCO Dünya Mirası listesinde.", "Kaymağı, sucuğu ve termal kaplıcalarıyla bilinir; kalesi şehre hakim kayalıkta yükselir.", "Türkiye'nin en yüksek dağı Ağrı Dağı (5.137 m) burada.", "Yeşilırmak kıyısındaki yalı boyu evleri, kral kaya mezarları ve elmasıyla tanınır.", "Başkent; Anıtkabir ve Ankara Kalesi'nin şehri.", "Türkiye'nin turizm başkenti: Kaleiçi, Düden Şelalesi ve uzun sahiller.", "Çoruh Vadisi, Karagöl ve yeşil yaylalarıyla bir doğa cenneti.", "İnciri ve zeytiniyle bilinir; Didim'deki Apollon Tapınağı antik çağın önemli kehanet merkeziydi.", "Ayvalık, Cunda ve Kaz Dağları; hem Ege'ye hem Marmara'ya kıyısı var.", "Osmanlı Devleti'nin kurulduğu topraklar: Söğüt ve Şeyh Edebali Türbesi.", "Solhan'daki yüzen adaları ve balıyla bilinir.", "Nemrut Krater Gölü ve Ahlat Selçuklu Mezarlığı burada.", "Abant ve Yedigöller'in yanı sıra aşçılarıyla ünlü Mengen ilçesi burada.", "'Türkiye'nin Maldivleri' denen beyaz kumlu Salda Gölü burada.", "Osmanlı'nın ilk başkenti: Uludağ, İskender kebap ve Yeşil Türbe.", "Boğazı, Gelibolu Yarımadası ve Truva antik kentiyle tarih dolu.", "Tuz mağarası ve Ilgaz Dağı ile bilinir.", "Hitit başkenti Hattuşa'nın bulunduğu il; leblebisiyle ünlü.", "Pamukkale travertenleri ve Hierapolis antik kenti; tekstili ve horozuyla bilinir.", "Dünyanın en uzun surlarından biri ve Dicle üzerindeki On Gözlü Köprü.", "Mimar Sinan'ın ustalık eseri Selimiye Camii ve Kırkpınar yağlı güreşleri.", "Tarihi Harput mahallesi ve Hazar Gölü.", "Girlevik Şelalesi ve tulum peyniriyle tanınır.", "Palandöken kayak merkezi, Çifte Minareli Medrese ve cağ kebabı.", "Porsuk Çayı'nda gondollar, Odunpazarı evleri ve lületaşı.", "UNESCO gastronomi şehri: baklavası ve Zeugma Mozaik Müzesi.", "Karadeniz'in tek adası Giresun Adası ve fındığıyla ünlü.", "Karaca Mağarası, pestil ve kömesiyle tanınır.", "Türkiye'nin ikinci yüksek zirvesi Uludoruk'un bulunduğu Cilo Dağları.", "Medeniyetlerin buluştuğu şehir: künefesi ve Sen Piyer Kilisesi.", "Gül bahçeleri ve Eğirdir Gölü; dünyanın önemli gül yağı merkezlerinden.", "Kızkalesi, Akdeniz'in en büyük limanlarından biri ve tantunisi.", "İki kıtayı birleştiren şehir: Boğaz, Galata Kulesi ve Ayasofya.", "Ege'nin incisi: Konak Saat Kulesi, Kordon ve yakınındaki Efes antik kenti.", "Ani Harabeleri, kaşarı ve kazıyla ünlü sınır şehri.", "Kalesi, Küre Dağları Milli Parkı ve sarımsağıyla bilinir.", "Erciyes Dağı'nın eteğinde; mantısı ve pastırmasıyla ünlü.", "İğneada longoz ormanları ve Dupnisa Mağarası burada.", "Ahilik kültürünün merkezi; Cacabey Medresesi ve Neşet Ertaş'ın memleketi.", "İzmit Körfezi'nde sanayinin kalbi; pişmaniyesiyle bilinir.", "Türkiye'nin yüzölçümü en büyük ili: Mevlana Türbesi ve etli ekmek.", "Çinileri ve Aizanoi'deki Zeus Tapınağı ile tanınır.", "Dünyanın en önemli kayısı üretim merkezi.", "Spil Dağı, Mesir Macunu Festivali ve sultani üzümü.", "Dövme dondurması, kırmızı biberi ve kalesiyle tanınır.", "Mezopotamya ovasına bakan taş evleri ve Deyrulzafaran Manastırı.", "Ölüdeniz, Bodrum, Marmaris ve Fethiye'nin ili.", "Malazgirt Meydan Muharebesi'nin yaşandığı il; geniş Muş Ovası.", "Kapadokya'nın peri bacaları, yeraltı şehirleri ve sıcak hava balonları.", "Aladağlar, Niğde gazozu ve elmasıyla bilinir.", "Boztepe'den Karadeniz manzarası; dünya fındık üretiminin merkezlerinden.", "Türkiye çayının merkezi; Ayder Yaylası ve Kaçkar Dağları.", "Sapanca Gölü ve ıslama köftesiyle tanınır.", "Atatürk'ün 19 Mayıs 1919'da Kurtuluş Savaşı'nı başlattığı şehir.", "Botan Vadisi, fıstığı ve büryan kebabı.", "Türkiye'nin en kuzey ucu İnceburun ve tarihi Sinop Cezaevi.", "Divriği Ulu Camii ve Darüşşifası UNESCO listesinde; Sivas Kongresi'nin şehri.", "Marmara kıyısında köftesi ve bağlarıyla ünlü.", "Ballıca Mağarası ve Tokat kebabıyla bilinir.", "Uzungöl, Sümela Manastırı ve hamsisiyle ünlü.", "Munzur Vadisi Milli Parkı ve Pülümür'ün doğası.", "Peygamberler şehri: Balıklıgöl ve Göbeklitepe.", "Ulubey Kanyonu ve dünyaca ünlü Uşak halıları.", "Türkiye'nin en büyük gölü Van Gölü, Akdamar Adası ve kahvaltısı.", "Türkiye'nin ilk milli parkı Yozgat Çamlığı burada.", "Türkiye'nin kömür başkenti; Gökgöl Mağarası.", "Ihlara Vadisi ve Hasandağı ile tanınır.", "Bayburt Kalesi ve Baksı Müzesi; Dede Korkut'un diyarı.", "Türkçenin resmi dil ilan edildiği şehir; Binbir Kilise.", "Kızılırmak kıyısında, savunma sanayisiyle bilinir.", "Tarihi Hasankeyf ve Dicle Nehri.", "Cudi Dağı ve Habur Sınır Kapısı.", "Tarihi Amasra ve Karadeniz kıyıları.", "Kışın donan yüzeyinde atlı kızak yapılan Çıldır Gölü.", "Ağrı Dağı'nın eteğinde verimli bir ova; kayısısıyla ünlü.", "Termal kaplıcaları ve Atatürk Köşkü ile bilinir.", "UNESCO listesindeki Safranbolu evleri ve lokumu.", "Zeytin, üzüm ve tava ciğeriyle bilinen sınır şehri.", "Karatepe-Aslantaş açık hava müzesi ve yer fıstığı.", "Güzeldere Şelalesi ve Akçakoca sahilleri."];
+const PAL=[
+ {n:"gündüz",sky:["#5aa9e6","#cfe9f8"],far:"#93b2c8",mid:"#5f8f6c",near:"#3a6548",water:"#2c7bb6",sun:"#fff7d6",st:"#d7bd7f",sn:"#b18f55",lm:"#2b3b4a",lit:"#f4f1e8"},
+ {n:"gün batımı",sky:["#e0684f","#ffd39a"],far:"#b77f6f",mid:"#7b5d4a",near:"#43362c",water:"#d0806a",sun:"#fff0c2",st:"#c98d5c",sn:"#8f5e3a",lm:"#2e2320",lit:"#ffd9a0"},
+ {n:"şafak",sky:["#8fbfdc","#fde3c6"],far:"#a8bbc8",mid:"#6f9480",near:"#425f4f",water:"#84aecb",sun:"#fff3dc",st:"#d9c39a",sn:"#b49a6c",lm:"#33424d",lit:"#fff4e0"},
+ {n:"gece",sky:["#081230","#2a4170"],far:"#1f2f50",mid:"#172540",near:"#0e182b",water:"#1b3358",sun:"#f4f1dd",st:"#3a3f55",sn:"#2a2e40",lm:"#090f1e",lit:"#ffd27a"}
+];
+const R=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+const ridge=(r,y,amp,n)=>{let d=`M0 900L0 ${y}`;for(let i=1;i<=n;i++)d+=`L${(1600/n*i).toFixed(0)} ${(y+(r()-.5)*amp).toFixed(0)}`;return d+"L1600 900Z"};
+const LM={
+ cami:(c)=>`<path d="M940 640v-60q0-70 90-90 90 20 90 90v60z" fill="${c.lm}"/><path d="M990 640v-40q0-30 40-40 40 10 40 40v40z" fill="${c.lm}"/>${[900,1160].map(x=>`<rect x="${x-8}" y="420" width="16" height="220" fill="${c.lm}"/><path d="M${x-8} 420l8-60 8 60z" fill="${c.lm}"/><rect x="${x-12}" y="480" width="24" height="6" fill="${c.lm}"/>`).join("")}<rect x="880" y="636" width="300" height="10" fill="${c.lm}"/>`,
+ kule:(c)=>`<rect x="1000" y="430" width="70" height="215" fill="${c.lm}"/><path d="M990 430l45-90 45 90z" fill="${c.lm}"/><rect x="992" y="425" width="86" height="10" fill="${c.lm}"/>${[0,1,2].map(i=>`<rect x="1026" y="${470+i*50}" width="16" height="22" rx="8" fill="${c.lit}" opacity=".85"/>`).join("")}`,
+ kale:(c)=>`<path d="M820 650l60-90h360l60 90z" fill="${c.lm}"/><rect x="900" y="470" width="300" height="100" fill="${c.lm}"/>${[0,1,2,3,4,5,6,7,8,9].map(i=>`<rect x="${900+i*31}" y="455" width="18" height="18" fill="${c.lm}"/>`).join("")}${[880,1180].map(x=>`<rect x="${x}" y="430" width="44" height="140" fill="${c.lm}"/>${[0,1,2].map(i=>`<rect x="${x+i*16}" y="416" width="11" height="16" fill="${c.lm}"/>`).join("")}`).join("")}`,
+ kopru:(c)=>`<rect x="560" y="560" width="760" height="26" fill="${c.lm}"/>${[0,1,2,3,4,5].map(i=>`<path d="M${580+i*122} 586h102v90h-6q-45-70-90 0h-6z" fill="${c.lm}"/>`).join("")}`,
+ anit:(c)=>`<path d="M760 650l40-40h520l40 40z" fill="${c.lm}"/><rect x="840" y="480" width="440" height="130" fill="${c.lm}"/><rect x="830" y="468" width="460" height="16" fill="${c.lm}"/>${[0,1,2,3,4,5,6,7,8,9].map(i=>`<rect x="${860+i*42}" y="498" width="14" height="112" fill="${c.lit}" opacity=".35"/>`).join("")}`,
+ kubbe:(c)=>`<rect x="990" y="520" width="100" height="125" fill="${c.lm}"/><path d="M990 520l50-170 50 170z" fill="#2fa37a"/><path d="M1040 350v170M1015 520l25-170M1065 520l-25-170" stroke="#1d7a59" stroke-width="5"/><path d="M920 645v-60q0-40 60-50h120q60 10 60 50v60z" fill="${c.lm}"/>`,
+ sutun:(c)=>`${[0,1,2,3,4].map(i=>`<rect x="${880+i*62}" y="${430+(i===4?70:0)}" width="30" height="${210-(i===4?70:0)}" fill="${c.lit}" opacity=".9"/><rect x="${876+i*62}" y="${424+(i===4?70:0)}" width="38" height="10" fill="${c.lit}"/>`).join("")}<rect x="870" y="404" width="200" height="22" fill="${c.lit}"/><rect x="860" y="638" width="300" height="12" fill="${c.lit}" opacity=".8"/>`,
+ balon:(c)=>`${[[300,210,52,"#e94f37"],[640,140,40,"#f4b942"],[1220,230,46,"#3fa7d6"],[930,300,30,"#e94f37"],[1420,150,28,"#59cd90"]].map(([x,y,r,f])=>`<path d="M${x-r} ${y}a${r} ${r} 0 1 1 ${2*r} 0q0 ${r*.7}-${r*.55} ${r*1.25}h-${r*.9}q-${r*.55}-${r*.55}-${r*.55}-${r*1.25}z" fill="${f}"/><path d="M${x} ${y-r}v${r*2.2}" stroke="#fff" stroke-width="3" opacity=".35"/><rect x="${x-r*.22}" y="${y+r*1.45}" width="${r*.44}" height="${r*.35}" fill="#5a3b22"/>`).join("")}${[700,780,860,1300,1380].map((x,i)=>`<path d="M${x-40} 660q30-160 40-180q10 20 40 180z" fill="${c.st}"/><ellipse cx="${x}" cy="478" rx="18" ry="10" fill="${c.sn}"/>`).join("")}`,
+ travertin:(c)=>`${[0,1,2,3,4].map(i=>`<path d="M${520+i*60} ${520+i*30}h${700-i*60}q-20 20 0 34h-${700-i*60}z" fill="#f4f6f8"/><path d="M${540+i*60} ${524+i*30}h${640-i*60}v14h-${640-i*60}z" fill="#7fd0e8" opacity=".8"/>`).join("")}`,
+ cay:(c)=>`${[0,1,2,3,4,5,6].map(i=>`<path d="M0 ${600+i*44}q400 -${70-i*6} 800 0t800 0" stroke="#2f8a3c" stroke-width="20" fill="none" opacity=".95"/>`).join("")}`,
+ fener:(c)=>`<path d="M1060 650l18-220h44l18 220z" fill="#f4f1e8"/>${[0,1,2].map(i=>`<path d="M${1066+i*3} ${600-i*60}h${68-i*6}l-3 26h-${62-i*6}z" fill="#d62828"/>`).join("")}<rect x="1072" y="400" width="56" height="32" fill="${c.lit}"/><path d="M1066 400l34-30 34 30z" fill="${c.lm}"/><path d="M1128 416l300-40v80z" fill="${c.lit}" opacity=".18"/>`,
+ heykel:(c)=>`<path d="M800 520l160-120 160 120z" fill="${c.mid}"/>${[[860,520,50],[960,520,60],[1060,520,46]].map(([x,y,r])=>`<path d="M${x-r} ${y}q0-${r*2} ${r} -${r*2}t${r} ${r*2}z" fill="${c.lit}" opacity=".75"/><rect x="${x-r}" y="${y}" width="${r*2}" height="40" fill="${c.lit}" opacity=".6"/>`).join("")}`,
+ manastir:(c)=>`<path d="M820 900V300q80-60 200-40 120 30 160 120v520z" fill="${c.near}"/><rect x="900" y="420" width="210" height="110" fill="${c.lit}" opacity=".9"/>${[0,1,2,3,4].map(i=>`<rect x="${916+i*38}" y="446" width="20" height="30" rx="10" fill="${c.lm}"/>`).join("")}<path d="M890 420h230l-20-24H910z" fill="#a0503a"/>`,
+ tasev:(c)=>`${[[760,560,120,90],[880,520,130,130],[1010,560,110,90],[820,470,110,90],[960,440,120,80],[1120,500,120,150],[700,620,140,60],[1080,600,150,60]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c.st}"/><rect x="${x}" y="${y}" width="${w}" height="8" fill="${c.sn}"/><rect x="${x+w/2-10}" y="${y+24}" width="20" height="28" rx="10" fill="${c.lm}"/>`).join("")}`
+};
+const scene=(p,seed)=>{
+ const r=R(seed*7919+13),[name,type,lm]=p,c=PAL[0],night=false;
+ let s=`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sk${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.sky[0]}"/><stop offset="1" stop-color="${c.sky[1]}"/></linearGradient><radialGradient id="sg${seed}"><stop offset="0" stop-color="${c.sun}" stop-opacity=".9"/><stop offset="1" stop-color="${c.sun}" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#sk${seed})"/>`;
+ if(night)for(let i=0;i<90;i++)s+=`<circle cx="${(r()*1600).toFixed(0)}" cy="${(r()*420).toFixed(0)}" r="${(r()*1.8+.4).toFixed(1)}" fill="#fff" opacity="${(r()*.7+.3).toFixed(2)}"/>`;
+ const sx=300+r()*1000,sy=night?140:120+r()*200;
+ s+=`<circle cx="${sx}" cy="${sy}" r="160" fill="url(#sg${seed})"/><circle cx="${sx}" cy="${sy}" r="${night?36:48}" fill="${c.sun}"/>`;
+ if(!night)for(let i=0;i<4;i++){const x=r()*1600,y=80+r()*200;s+=`<ellipse cx="${x}" cy="${y}" rx="${90+r()*80}" ry="22" fill="#fff" opacity=".45"/><ellipse cx="${x+50}" cy="${y-14}" rx="60" ry="24" fill="#fff" opacity=".4"/>`}
+ if(type==="zirve"){const px=500+r()*600;s+=`<path d="M${px-700} 700L${px} 200L${px+700} 700Z" fill="${c.far}"/><path d="M${px-140} 360L${px} 200L${px+140} 360l-40-14-30 26-40-30-30 26-30-20z" fill="#f6f8fb"/><path d="M${px} 200L${px+700} 700H${px}z" fill="#000" opacity=".1"/>`}
+ s+=`<path d="${ridge(r,type==="mount"?420:500,type==="mount"?220:90,14)}" fill="${c.far}" opacity=".85"/>`;
+ if(type==="mount")s+=`<path d="${ridge(r,520,180,10)}" fill="${c.mid}"/>`;
+ if(type==="sea"){s+=`<rect y="590" width="1600" height="310" fill="${c.water}"/><rect x="${sx-60}" y="592" width="120" height="300" fill="${c.sun}" opacity=".18"/>`;for(let i=0;i<26;i++)s+=`<rect x="${(r()*1600).toFixed(0)}" y="${(600+r()*290).toFixed(0)}" width="${(40+r()*120).toFixed(0)}" height="3" fill="#fff" opacity=".35"/>`;s+=`<path d="M0 900V${760+r()*40}q300-60 520 20t460 80z" fill="${c.near}"/>`}
+ else if(type==="lake"){s+=`<path d="${ridge(r,560,60,8)}" fill="${c.mid}"/><ellipse cx="800" cy="720" rx="760" ry="120" fill="${c.water}"/><ellipse cx="${sx}" cy="700" rx="90" ry="10" fill="${c.sun}" opacity=".3"/>`;for(let i=0;i<12;i++)s+=`<rect x="${(200+r()*1200).toFixed(0)}" y="${(650+r()*130).toFixed(0)}" width="${(30+r()*90).toFixed(0)}" height="3" fill="#fff" opacity=".3"/>`;s+=`<path d="M0 900V790q400-40 800 30t800-20v100z" fill="${c.near}"/>`}
+ else if(type==="steppe"){s+=`<path d="${ridge(r,600,50,6)}" fill="${c.st}"/><path d="M0 900V700q400-50 800 0t800-10v210z" fill="${c.sn}"/>`}
+ else if(type==="green"){s+=`<path d="${ridge(r,560,110,9)}" fill="${c.mid}"/><path d="M0 900V690q400-80 800 0t800-20v230z" fill="${c.near}"/>`;for(let i=0;i<40;i++){const x=r()*1600,y=650+r()*200,h=30+r()*40;s+=`<path d="M${x} ${y-h}l${h*.35} ${h}h-${h*.7}z" fill="${c.lm}" opacity=".8"/>`}}
+ else{s+=`<path d="M0 900V700q400-60 800 10t800-30v220z" fill="${c.near}"/>`}
+ if(lm&&LM[lm])s+=`<g opacity="${night?.95:.92}">${LM[lm](c)}</g>`;
+ return {svg:s+"</svg>",tod:c.n};
+};
+const bgs=document.querySelectorAll("#bg>div"),pn=document.getElementById("pname"),pnote=document.getElementById("pnote");
+let bi=0,recent=[];
+const showPlace=()=>{let i;do{i=Math.floor(Math.random()*81)}while(recent.includes(i));recent.push(i);if(recent.length>20)recent.shift();
+ const p=P[i],sc=scene(p,Math.floor(Math.random()*1e6)+1),nx=bgs[bi^1];
+ nx.innerHTML=sc.svg;nx.classList.add("on");bgs[bi].classList.remove("on");bi^=1;
+ pn.textContent=p[0];pnote.textContent=`${String(i+1).padStart(2,"0")} · ${p[3]}`;document.getElementById("pinfo").textContent=INFO[i]};
+showPlace();
+
+/* ---------- saat ---------- */
+const tEl=document.getElementById("time"),dEl=document.getElementById("date"),nEl=document.getElementById("ncount");
+const tf=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+const df=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",weekday:"long",day:"numeric",month:"long",year:"numeric"});
+let lastMin=-1;
+const tickClock=()=>{const now=new Date(),p=tf.formatToParts(now),g=t=>p.find(x=>x.type===t).value,sec=+g("second");
+ tEl.innerHTML=`${g("hour")}:${g("minute")}<small>${g("second")}</small>`;
+ dEl.textContent=df.format(now);
+ const left=SLOT-(now.getTime()%SLOT);nEl.textContent=`${String(Math.floor(left/60000)).padStart(2,"0")}:${String(Math.floor(left%60000/1000)).padStart(2,"0")}`;
+ const m=Math.floor(now.getTime()/60000);if(lastMin!==-1&&m!==lastMin)showPlace();lastMin=m;
+ if(Math.floor(now.getTime()/SLOT)!==lastSlot)renderNews(true);
+ const mins=Math.round((now-DATA_TIME)/60000);ageEl.textContent=mins<1?"az önce":mins<60?mins+" dk önce":Math.floor(mins/60)+" sa "+(mins%60)+" dk önce";};
+tickClock();setInterval(tickClock,1000);
+}
+</script>
+</body>
+</html>
